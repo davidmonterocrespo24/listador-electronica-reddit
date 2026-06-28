@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Proyectos de Electrónica · Reddit</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #1a1d24;
+      --card-hover: #222631;
+      --accent: #ff4500;
+      --accent2: #4fc3f7;
+      --text: #e6e8ec;
+      --muted: #8a909c;
+      --border: #2a2e38;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.5;
+    }
+    header {
+      padding: 24px 20px; border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, #161a21, #0f1115);
+      position: sticky; top: 0; z-index: 10;
+    }
+    h1 { font-size: 22px; }
+    h1 span { color: var(--accent); }
+    .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .controles {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: end;
+      margin-top: 16px;
+    }
+    .campo { display: flex; flex-direction: column; gap: 4px; }
+    .campo label { font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: .5px; }
+    select, button {
+      background: var(--card); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 12px; font-size: 14px; cursor: pointer;
+    }
+    button.primario { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    button.primario:hover { opacity: .9; }
+    .check { flex-direction: row; align-items: center; gap: 6px; }
+    main { max-width: 1100px; margin: 0 auto; padding: 20px; }
+    .meta-barra { color: var(--muted); font-size: 13px; margin-bottom: 16px; display: flex; gap: 16px; flex-wrap: wrap; }
+    .aviso { background: #3a2a00; border: 1px solid #6b4f00; color: #ffd479; padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 13px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden; transition: .15s;
+      display: flex; flex-direction: column;
+    }
+    .card:hover { background: var(--card-hover); transform: translateY(-2px); }
+    .card img { width: 100%; height: 160px; object-fit: cover; background: #0a0c10; }
+    .card-body { padding: 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .titulo { font-size: 15px; font-weight: 600; }
+    .titulo a { color: var(--text); text-decoration: none; }
+    .titulo a:hover { color: var(--accent2); }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; }
+    .badge { background: #0e1117; border: 1px solid var(--border); padding: 2px 8px; border-radius: 20px; color: var(--muted); }
+    .badge.sub { color: var(--accent2); }
+    .badge.flair { color: var(--accent); }
+    .stats { display: flex; gap: 16px; margin-top: auto; padding-top: 8px; font-size: 13px; }
+    .stat b { color: var(--text); }
+    .stat span { color: var(--muted); }
+    .rank { font-size: 12px; color: var(--muted); }
+    .cargando { text-align: center; padding: 60px; color: var(--muted); }
+    .spinner { display:inline-block; width:24px; height:24px; border:3px solid var(--border); border-top-color: var(--accent); border-radius:50%; animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🔧 Proyectos de <span>Electrónica</span> en Reddit</h1>
+    <div class="sub">Arduino · ESP32 · Embebidos · PCB · más votados y comentados</div>
+    <div class="controles">
+      <div class="campo">
+        <label>Periodo</label>
+        <select id="periodo">
+          <option value="week">Última semana</option>
+          <option value="month" selected>Último mes</option>
+          <option value="year">Último año</option>
+          <option value="all">Histórico</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label>Ordenar por</label>
+        <select id="orden">
+          <option value="combinado" selected>Votos + comentarios</option>
+          <option value="votos">Votos</option>
+          <option value="comentarios">Comentarios</option>
+        </select>
+      </div>
+      <div class="campo check">
+        <input type="checkbox" id="solo_proyectos" checked>
+        <label for="solo_proyectos" style="text-transform:none;font-size:13px;">Solo proyectos</label>
+      </div>
+      <div class="campo">
+        <label>&nbsp;</label>
+        <button class="primario" id="btn-cargar">Buscar</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    {% if not usa_oauth %}
+    <div class="aviso">
+      🧪 <b>Modo demo</b>: mostrando datos de ejemplo. Reddit bloquea el acceso
+      anónimo en 2026, así que necesitas acceso aprobado a la API. Cuando lo
+      tengas, rellena <code>.env</code> con tu <code>CLIENT_ID</code> y
+      <code>CLIENT_SECRET</code> y se conectará a datos reales automáticamente.
+    </div>
+    {% endif %}
+    <div class="meta-barra" id="meta"></div>
+    <div id="contenido">
+      <div class="cargando"><div class="spinner"></div></div>
+    </div>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    function fmtNum(n) {
+      if (n >= 1000) return (n / 1000).toFixed(1).replace('.0', '') + 'k';
+      return n;
+    }
+
+    function tarjeta(p, i) {
+      const img = p.miniatura
+        ? `<img src="${p.miniatura}" loading="lazy" onerror="this.style.display='none'">`
+        : '';
+      const flair = p.flair ? `<span class="badge flair">${p.flair}</span>` : '';
+      return `
+        <article class="card">
+          ${img}
+          <div class="card-body">
+            <div class="rank">#${i + 1} · score ${fmtNum(p.score_combinado)}</div>
+            <div class="titulo"><a href="${p.permalink}" target="_blank" rel="noopener">${p.titulo}</a></div>
+            <div class="badges">
+              <span class="badge sub">r/${p.subreddit}</span>
+              ${flair}
+              <span class="badge">u/${p.autor}</span>
+            </div>
+            <div class="stats">
+              <div class="stat"><b>⬆ ${fmtNum(p.votos)}</b> <span>votos</span></div>
+              <div class="stat"><b>💬 ${fmtNum(p.comentarios)}</b> <span>comentarios</span></div>
+            </div>
+          </div>
+        </article>`;
+    }
+
+    async function cargar() {
+      const params = new URLSearchParams({
+        periodo: $('periodo').value,
+        orden: $('orden').value,
+        solo_proyectos: $('solo_proyectos').checked,
+      });
+      $('contenido').innerHTML = '<div class="cargando"><div class="spinner"></div><p>Consultando Reddit…</p></div>';
+      $('meta').textContent = '';
+      try {
+        const r = await fetch('/api/proyectos?' + params);
+        const data = await r.json();
+        if (!data.proyectos.length) {
+          $('contenido').innerHTML = '<div class="cargando">No se encontraron proyectos. Prueba otro periodo o desmarca "Solo proyectos".</div>';
+          return;
+        }
+        $('meta').innerHTML =
+          `<span>📊 ${data.total} proyectos</span>` +
+          `<span>🕑 ${data.periodo}</span>` +
+          `<span>🔑 ${data.usa_oauth ? 'API OAuth (datos reales)' : '🧪 modo demo'}</span>` +
+          (data.errores.length ? `<span style="color:#ff6b6b">⚠️ ${data.errores.length} subreddit(s) fallaron</span>` : '');
+        $('contenido').innerHTML =
+          '<div class="grid">' + data.proyectos.map(tarjeta).join('') + '</div>';
+      } catch (e) {
+        $('contenido').innerHTML = '<div class="cargando">Error: ' + e.message + '</div>';
+      }
+    }
+
+    $('btn-cargar').addEventListener('click', cargar);
+    cargar();
+  </script>
+</body>
+</html>
